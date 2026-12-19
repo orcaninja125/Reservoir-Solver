@@ -187,7 +187,7 @@
        * Default initial state on load:
        * B1 = 0 (Green), B2 = 0 (Green), B3 = 1 (Yellow), B4 = 2 (Red)
        */
-      let initialStates = [0, 0, 1, 2];
+      let initialStates = [0, 0, 0, 0];
 
       /**
        * Solves (A * x) % 3 === b, where b[i] = (3 - s[i]) % 3.
@@ -286,7 +286,7 @@
         render();
       });
 
-      // Initial render using default [0, 0, 1, 2]
+      // Initial render using default [0, 0, 0, 0]
       render();
     })();
   </script>
