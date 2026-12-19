@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lights Out — Mod 3 Solver</title>
+  <!-- Tailwind CSS for clean, responsive, minimalistic styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font for crisp numeric legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth color and tactile press transitions for the 4 input buttons */
+    .solver-btn {
+      transition: background-color 180ms ease, transform 100ms ease, box-shadow 180ms ease;
+      user-select: none;
+    }
+    .solver-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 3-mode initial state color coding (strictly reflects that button's own input state) */
+    .state-0 {
+      background-color: #22c55e; /* 0 = Green */
+      color: #ffffff;
+      box-shadow: 0 12px 28px -6px rgba(34, 197, 94, 0.35), 0 4px 12px -4px rgba(34, 197, 94, 0.2);
+    }
+    .state-0:hover {
+      background-color: #16a34a;
+    }
+
+    .state-1 {
+      background-color: #eab308; /* 1 = Yellow */
+      color: #111827;
+      box-shadow: 0 12px 28px -6px rgba(234, 179, 8, 0.38), 0 4px 12px -4px rgba(234, 179, 8, 0.22);
+    }
+    .state-1:hover {
+      background-color: #ca8a04;
+      color: #ffffff;
+    }
+
+    .state-2 {
+      background-color: #ef4444; /* 2 = Red */
+      color: #ffffff;
+      box-shadow: 0 12px 28px -6px rgba(239, 68, 68, 0.35), 0 4px 12px -4px rgba(239, 68, 68, 0.2);
+    }
+    .state-2:hover {
+      background-color: #dc2626;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full bg-neutral-950 text-neutral-100 flex flex-col items-center justify-center p-4 sm:p-6">
+
+  <!-- Ultra-minimalistic centered card container -->
+  <main class="w-full max-w-sm bg-neutral-900/90 border border-neutral-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col items-center gap-6">
+
+    <!-- 2x2 Physical Button Grid:
+         Top-Left:     B1 (index 0)
+         Top-Right:    B3 (index 2)
+         Bottom-Left:  B2 (index 1)
+         Bottom-Right: B4 (index 3) -->
+    <div id="button-grid" class="w-full grid grid-cols-2 gap-4" role="group" aria-label="Puzzle initial state buttons">
+
+      <!-- Button 1 (Top-Left) -->
+      <button
+        type="button"
+        id="btn-0"
+        data-index="0"
+        class="solver-btn state-0 relative aspect-square w-full rounded-2xl flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-neutral-500/50"
+        aria-label="Button 1"
+      >
+        <span class="absolute top-3 left-3.5 text-xs font-bold tracking-wider uppercase opacity-80">B1</span>
+        <span id="press-0" class="text-6xl sm:text-7xl font-extrabold leading-none tracking-tight">0</span>
+        <span id="state-sub-0" class="mt-2 text-xs font-semibold tracking-wide opacity-90">State: 0</span>
+      </button>
+
+      <!-- Button 3 (Top-Right) -->
+      <button
+        type="button"
+        id="btn-2"
+        data-index="2"
+        class="solver-btn state-1 relative aspect-square w-full rounded-2xl flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-neutral-500/50"
+        aria-label="Button 3"
+      >
+        <span class="absolute top-3 left-3.5 text-xs font-bold tracking-wider uppercase opacity-80">B3</span>
+        <span id="press-2" class="text-6xl sm:text-7xl font-extrabold leading-none tracking-tight">0</span>
+        <span id="state-sub-2" class="mt-2 text-xs font-semibold tracking-wide opacity-90">State: 1</span>
+      </button>
+
+      <!-- Button 2 (Bottom-Left) -->
+      <button
+        type="button"
+        id="btn-1"
+        data-index="1"
+        class="solver-btn state-0 relative aspect-square w-full rounded-2xl flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-neutral-500/50"
+        aria-label="Button 2"
+      >
+        <span class="absolute top-3 left-3.5 text-xs font-bold tracking-wider uppercase opacity-80">B2</span>
+        <span id="press-1" class="text-6xl sm:text-7xl font-extrabold leading-none tracking-tight">0</span>
+        <span id="state-sub-1" class="mt-2 text-xs font-semibold tracking-wide opacity-90">State: 0</span>
+      </button>
+
+      <!-- Button 4 (Bottom-Right) -->
+      <button
+        type="button"
+        id="btn-3"
+        data-index="3"
+        class="solver-btn state-2 relative aspect-square w-full rounded-2xl flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-neutral-500/50"
+        aria-label="Button 4"
+      >
+        <span class="absolute top-3 left-3.5 text-xs font-bold tracking-wider uppercase opacity-80">B4</span>
+        <span id="press-3" class="text-6xl sm:text-7xl font-extrabold leading-none tracking-tight">0</span>
+        <span id="state-sub-3" class="mt-2 text-xs font-semibold tracking-wide opacity-90">State: 2</span>
+      </button>
+
+    </div>
+
+    <!-- Compact Solution Table directly beneath the 4 buttons -->
+    <div class="w-full rounded-2xl bg-neutral-950/70 border border-neutral-800 overflow-hidden">
+      <table class="w-full text-center border-collapse">
+        <thead>
+          <tr class="bg-neutral-800/60 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
+            <th class="py-2.5 px-3">Button</th>
+            <th class="py-2.5 px-3">Initial State</th>
+            <th class="py-2.5 px-3">Presses to Solve</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-800/80 text-sm">
+          <tr>
+            <td class="py-2.5 px-3 font-semibold text-neutral-300">B1</td>
+            <td id="tbl-state-0" class="py-2.5 px-3 font-medium text-neutral-400">0</td>
+            <td id="tbl-press-0" class="py-2.5 px-3 font-bold text-neutral-100">0</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 px-3 font-semibold text-neutral-300">B2</td>
+            <td id="tbl-state-1" class="py-2.5 px-3 font-medium text-neutral-400">0</td>
+            <td id="tbl-press-1" class="py-2.5 px-3 font-bold text-neutral-100">0</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 px-3 font-semibold text-neutral-300">B3</td>
+            <td id="tbl-state-2" class="py-2.5 px-3 font-medium text-neutral-400">1</td>
+            <td id="tbl-press-2" class="py-2.5 px-3 font-bold text-neutral-100">0</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 px-3 font-semibold text-neutral-300">B4</td>
+            <td id="tbl-state-3" class="py-2.5 px-3 font-medium text-neutral-400">2</td>
+            <td id="tbl-press-3" class="py-2.5 px-3 font-bold text-neutral-100">0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Subtle reset button to clear all initial states to 0 (Green) -->
+    <button
+      type="button"
+      id="reset-btn"
+      class="text-xs font-medium text-neutral-500 hover:text-neutral-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+    >
+      Reset to 0
+    </button>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Interaction Matrix A (Modulo 3) used ONLY inside the background solver math.
+       * Rows = affected buttons (1..4)
+       * Cols = pressed buttons (1..4)
+       */
+      const MATRIX_A = [
+        [1, 0, 0, 0], // Row 1 (affected B1): pressed B1 affects B1
+        [1, 1, 0, 1], // Row 2 (affected B2): pressed B1, B2, B4 affect B2
+        [0, 1, 1, 0], // Row 3 (affected B3): pressed B2, B3 affect B3
+        [0, 0, 1, 1]  // Row 4 (affected B4): pressed B3, B4 affect B4
+      ];
+
+      /**
+       * Default initial state on load:
+       * B1 = 0 (Green), B2 = 0 (Green), B3 = 1 (Yellow), B4 = 2 (Red)
+       */
+      let initialStates = [0, 0, 1, 2];
+
+      /**
+       * Solves (A * x) % 3 === b, where b[i] = (3 - s[i]) % 3.
+       * Exhaustively checks all 3^4 = 81 press combinations [x0, x1, x2, x3] in {0, 1, 2}^4.
+       *
+       * @param {number[]} s - Array of 4 initial button states [B1, B2, B3, B4].
+       * @returns {number[]|null} Press counts [x1, x2, x3, x4] or null if unsolvable.
+       */
+      function solveMod3(s) {
+        const b = [
+          (3 - s[0]) % 3,
+          (3 - s[1]) % 3,
+          (3 - s[2]) % 3,
+          (3 - s[3]) % 3
+        ];
+
+        for (let x0 = 0; x0 < 3; x0++) {
+          for (let x1 = 0; x1 < 3; x1++) {
+            for (let x2 = 0; x2 < 3; x2++) {
+              for (let x3 = 0; x3 < 3; x3++) {
+                const x = [x0, x1, x2, x3];
+                let match = true;
+
+                for (let row = 0; row < 4; row++) {
+                  const sum =
+                    MATRIX_A[row][0] * x[0] +
+                    MATRIX_A[row][1] * x[1] +
+                    MATRIX_A[row][2] * x[2] +
+                    MATRIX_A[row][3] * x[3];
+
+                  if (sum % 3 !== b[row]) {
+                    match = false;
+                    break;
+                  }
+                }
+
+                if (match) {
+                  return x;
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      /**
+       * Renders each button's own color-coded initial state, "State: X" subtitle,
+       * large computed solution press count, and the solution table.
+       */
+      function render() {
+        const solution = solveMod3(initialStates);
+
+        for (let i = 0; i < 4; i++) {
+          const state = initialStates[i];
+          const presses = solution ? solution[i] : '—';
+
+          const btnEl = document.getElementById(`btn-${i}`);
+          const pressEl = document.getElementById(`press-${i}`);
+          const stateSubEl = document.getElementById(`state-sub-${i}`);
+          const tblStateEl = document.getElementById(`tbl-state-${i}`);
+          const tblPressEl = document.getElementById(`tbl-press-${i}`);
+
+          // Update color strictly for this button's own initial state
+          btnEl.classList.remove('state-0', 'state-1', 'state-2');
+          btnEl.classList.add(`state-${state}`);
+
+          // Update button text (large solution press count + small initial state subtitle)
+          pressEl.textContent = presses;
+          stateSubEl.textContent = `State: ${state}`;
+
+          // Update solution table cells
+          tblStateEl.textContent = state;
+          tblPressEl.textContent = presses;
+
+          // Update accessible label
+          btnEl.setAttribute(
+            'aria-label',
+            `Button ${i + 1}, initial state ${state}, press ${presses} times to solve`
+          );
+        }
+      }
+
+      // Attach click handlers: ONLY cycle the clicked button's own state (0 -> 1 -> 2 -> 0)
+      for (let i = 0; i < 4; i++) {
+        const btnEl = document.getElementById(`btn-${i}`);
+        btnEl.addEventListener('click', () => {
+          initialStates[i] = (initialStates[i] + 1) % 3;
+          render();
+        });
+      }
+
+      // Reset all initial states to 0 (Green)
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        initialStates = [0, 0, 0, 0];
+        render();
+      });
+
+      // Initial render using default [0, 0, 1, 2]
+      render();
+    })();
+  </script>
+</body>
+</html>
